@@ -20,11 +20,26 @@ precare.apiBaseUrl=http://192.168.1.9:8000/
 
 Release builds use `precare.releaseApiBaseUrl` and must use **HTTPS**: cleartext HTTP is only allowed in debug builds.
 
+### Sign in with Google (optional)
+
+"Continue with Google" appears on the sign-in and sign-up screens once the build is given the
+**Web** OAuth client ID from Google Cloud Console:
+
+```properties
+precare.googleWebClientId=1234-abc.apps.googleusercontent.com
+```
+
+In [Google Cloud Console → Google Auth Platform → Clients](https://console.cloud.google.com/auth/clients):
+1. Create a **Web application** client. Its ID goes here and in the backend's `GOOGLE_CLIENT_IDS`.
+2. Create an **Android** client with package `com.example.precarepregrancyai` and the SHA-1 of the
+   key that signs the APK (debug: `keytool -list -v -keystore ~/.android/debug.keystore -storepass android`).
+   Without it Google's picker fails with a generic error.
+
 ## What talks to the backend
 
 | Screen | Backend |
 |---|---|
-| Sign up / Sign in | `POST /auth/signup`, `POST /auth/login` |
+| Sign up / Sign in | `POST /auth/signup`, `POST /auth/login`, `POST /auth/google` (Google ID token from Credential Manager) |
 | Forgot password | `POST /auth/forgot-password` (emails a 6-digit code) then `POST /auth/reset-password` with e-mail + code |
 | Home | `GET /auth/me`, `GET /reports`, `GET /appointments`, `GET /emergency/active`, `POST /reports/upload` |
 | Analysis result / AI decision | `GET /reports/{id}`, `POST /reports/{id}/confirm` |

@@ -18,6 +18,9 @@ data class ApiErrorBody(val detail: String?, val status: Int?, val errors: Map<S
 
 data class LoginRequest(val email: String, val password: String)
 
+/** Google ID token from Credential Manager; the backend verifies it with Google. */
+data class GoogleSignInRequest(val idToken: String)
+
 data class SignupRequest(
     val email: String,
     val password: String,

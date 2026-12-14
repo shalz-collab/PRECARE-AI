@@ -1,17 +1,33 @@
 package com.example.precarepregrancyai.ui.viewmodel
 
+import android.content.Context
 import android.util.Patterns
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.precarepregrancyai.data.GoogleSignIn
 import com.example.precarepregrancyai.data.PreCareRepository
 import kotlinx.coroutines.launch
 
 private const val MIN_PASSWORD = 8
 
 private fun validEmail(email: String) = Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
+
+/**
+ * Google account picker, then a PreCare session for that account (created on first use).
+ * Returns null on success or when the user closed the picker, otherwise an error to show.
+ */
+private suspend fun googleSession(repo: PreCareRepository, activityContext: Context, onSuccess: () -> Unit): String? =
+    when (val outcome = GoogleSignIn.requestIdToken(activityContext)) {
+        is GoogleSignIn.Outcome.Token -> repo.googleSignIn(outcome.idToken).fold(
+            onSuccess = { onSuccess(); null },
+            onFailure = { it.message }
+        )
+        GoogleSignIn.Outcome.Cancelled -> null
+        is GoogleSignIn.Outcome.Failed -> outcome.message
+    }
 
 class LoginViewModel(private val repo: PreCareRepository) : ViewModel() {
     var email by mutableStateOf("")
@@ -33,6 +49,16 @@ class LoginViewModel(private val repo: PreCareRepository) : ViewModel() {
             repo.login(email, password)
                 .onSuccess { onSuccess() }
                 .onFailure { error = it.message }
+            loading = false
+        }
+    }
+
+    fun continueWithGoogle(activityContext: Context, onSuccess: () -> Unit) {
+        if (loading) return
+        error = null
+        loading = true
+        viewModelScope.launch {
+            error = googleSession(repo, activityContext, onSuccess)
             loading = false
         }
     }
@@ -64,6 +90,16 @@ class SignUpViewModel(private val repo: PreCareRepository) : ViewModel() {
             repo.signup(fullName, email, password, phone)
                 .onSuccess { onSuccess() }
                 .onFailure { error = it.message }
+            loading = false
+        }
+    }
+
+    fun continueWithGoogle(activityContext: Context, onSuccess: () -> Unit) {
+        if (loading) return
+        error = null
+        loading = true
+        viewModelScope.launch {
+            error = googleSession(repo, activityContext, onSuccess)
             loading = false
         }
     }

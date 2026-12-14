@@ -12,6 +12,7 @@ import com.example.precarepregrancyai.network.ChatRequest
 import com.example.precarepregrancyai.network.ConfirmRequest
 import com.example.precarepregrancyai.network.EmergencyContactRequest
 import com.example.precarepregrancyai.network.ForgotPasswordRequest
+import com.example.precarepregrancyai.network.GoogleSignInRequest
 import com.example.precarepregrancyai.network.LoginRequest
 import com.example.precarepregrancyai.network.LogoutRequest
 import com.example.precarepregrancyai.network.MetricsRequest
@@ -46,6 +47,10 @@ class PreCareRepository(
 
     suspend fun signup(name: String, email: String, password: String, phone: String?) = call {
         startSession(api.signup(SignupRequest(email.trim(), password, name.trim(), phone?.trim()?.ifBlank { null })))
+    }
+
+    suspend fun googleSignIn(idToken: String) = call {
+        startSession(api.googleSignIn(GoogleSignInRequest(idToken)))
     }
 
     suspend fun forgotPassword(email: String) = call { api.forgotPassword(ForgotPasswordRequest(email.trim())) }

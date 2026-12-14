@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -23,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.precarepregrancyai.ui.components.ErrorBanner
+import com.example.precarepregrancyai.ui.components.GoogleSignInSection
 import com.example.precarepregrancyai.ui.components.PreCareTextField
 import com.example.precarepregrancyai.ui.components.PrimaryButton
 import com.example.precarepregrancyai.ui.theme.PreCarePink
@@ -115,6 +117,11 @@ fun SignUpScreen(
                 Spacer(modifier = Modifier.height(20.dp))
 
                 PrimaryButton(text = "Sign up", loading = vm.loading, onClick = { vm.submit(onSignUpSuccess) })
+
+                val context = LocalContext.current
+                GoogleSignInSection(enabled = !vm.loading) {
+                    vm.continueWithGoogle(context, onSignUpSuccess)
+                }
 
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(

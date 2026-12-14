@@ -145,7 +145,7 @@ class ApiClient(private val session: SessionStore, baseUrl: String = BuildConfig
 
         /** Endpoints used while signed out: a 401 from them means bad credentials, not an expired session. */
         val PUBLIC_AUTH_PATHS = listOf(
-            "/auth/login", "/auth/signup", "/auth/refresh", "/auth/forgot-password", "/auth/reset-password"
+            "/auth/login", "/auth/signup", "/auth/google", "/auth/refresh", "/auth/forgot-password", "/auth/reset-password"
         )
     }
 }

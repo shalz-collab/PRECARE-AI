@@ -26,6 +26,9 @@ interface ApiService {
     @POST("auth/signup")
     suspend fun signup(@Body body: SignupRequest): AuthResponse
 
+    @POST("auth/google")
+    suspend fun googleSignIn(@Body body: GoogleSignInRequest): AuthResponse
+
     @POST("auth/forgot-password")
     suspend fun forgotPassword(@Body body: ForgotPasswordRequest): MessageResponse
 

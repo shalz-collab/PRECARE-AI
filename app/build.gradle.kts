@@ -9,6 +9,11 @@ plugins {
 val apiBaseUrl: String = (project.findProperty("precare.apiBaseUrl") as String?) ?: "http://10.0.2.2:8000/"
 val releaseApiBaseUrl: String = (project.findProperty("precare.releaseApiBaseUrl") as String?) ?: apiBaseUrl
 
+// Sign in with Google: the *Web* OAuth client ID from Google Cloud Console (the same ID the backend
+// lists in GOOGLE_CLIENT_IDS). Not a secret. Empty = the "Continue with Google" button is hidden.
+// ./gradlew assembleDebug -Pprecare.googleWebClientId=1234-abc.apps.googleusercontent.com
+val googleWebClientId: String = (project.findProperty("precare.googleWebClientId") as String?)?.trim() ?: ""
+
 android {
     namespace = "com.example.precarepregrancyai"
     compileSdk = 37
@@ -22,6 +27,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
     }
 
     buildTypes {
@@ -56,6 +62,9 @@ dependencies {
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.gson)
     implementation(libs.okhttp.logging.interceptor)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
