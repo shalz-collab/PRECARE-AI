@@ -1,5 +1,11 @@
 package com.example.precarepregrancyai.ui.screens
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.TextButton
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -23,6 +29,16 @@ import com.example.precarepregrancyai.ui.theme.TextSecondary
 fun PermissionsScreen(
     onContinue: () -> Unit,
 ) {
+    val launcher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { onContinue() } // Continue whatever the user chose; features degrade gracefully.
+
+    val requested = buildList {
+        add(Manifest.permission.ACCESS_COARSE_LOCATION)
+        add(Manifest.permission.ACCESS_FINE_LOCATION)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
+    }.toTypedArray()
+
     Scaffold(
         containerColor = Color.White,
         bottomBar = {
@@ -31,8 +47,9 @@ fun PermissionsScreen(
                     .fillMaxWidth()
                     .padding(24.dp)
             ) {
+                Column {
                 Button(
-                    onClick = onContinue,
+                    onClick = { launcher.launch(requested) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp),
@@ -47,6 +64,10 @@ fun PermissionsScreen(
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
+                }
+                TextButton(onClick = onContinue, modifier = Modifier.fillMaxWidth()) {
+                    Text("Not now", color = TextSecondary)
+                }
                 }
             }
         }
@@ -69,7 +90,7 @@ fun PermissionsScreen(
             PermissionItem(
                 icon = Icons.Default.Navigation,
                 title = "Location",
-                description = "Track emergency services"
+                description = "Find the nearest hospital and share where you are in an SOS"
             )
 
             Spacer(modifier = Modifier.height(28.dp))
@@ -82,10 +103,10 @@ fun PermissionsScreen(
 
             Spacer(modifier = Modifier.height(28.dp))
 
-            PermissionItem(
-                icon = Icons.Default.Call,
-                title = "Phone",
-                description = "Call emergency contacts"
+            Text(
+                text = "You can change these any time in Android Settings.",
+                fontSize = 13.sp,
+                color = TextSecondary
             )
         }
     }

@@ -1,12 +1,16 @@
 package com.example.precarepregrancyai.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -18,76 +22,37 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.precarepregrancyai.ui.components.ErrorBanner
+import com.example.precarepregrancyai.ui.components.formatDateTime
 import com.example.precarepregrancyai.ui.theme.*
-import kotlinx.coroutines.launch
+import com.example.precarepregrancyai.ui.viewmodel.ChatItem
+import com.example.precarepregrancyai.ui.viewmodel.MayaViewModel
+import com.example.precarepregrancyai.ui.viewmodel.appViewModelFactory
 
-data class ChatMessage(
-    val id: String,
-    val sender: MessageSender,
-    val text: String,
-    val timestamp: String
+private val SUGGESTIONS = listOf(
+    "What should I eat this week?",
+    "Is my hemoglobin low?",
+    "Signs of preeclampsia",
+    "When should I call my doctor?",
+    "Safe exercises in pregnancy"
 )
-
-enum class MessageSender {
-    USER, MAYA
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MayaChatScreen(
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    vm: MayaViewModel = viewModel(factory = appViewModelFactory { MayaViewModel(it.repository) })
 ) {
-    val coroutineScope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+    val itemCount = vm.messages.size + if (vm.sending) 1 else 0
 
-    var inputText by remember { mutableStateOf("") }
-    val messages = remember {
-        mutableStateListOf(
-            ChatMessage(
-                id = "1",
-                sender = MessageSender.MAYA,
-                text = "Hello! I'm Maya, your 24/7 PreCare AI assistant. How can I help you today? Feel free to ask about your vitals, nutrition, or pregnancy care.",
-                timestamp = "10:23 AM"
-            )
-        )
-    }
-
-    fun sendMessage(msgText: String) {
-        if (msgText.isBlank()) return
-        val userMsg = ChatMessage(
-            id = System.currentTimeMillis().toString(),
-            sender = MessageSender.USER,
-            text = msgText,
-            timestamp = "Just now"
-        )
-        messages.add(userMsg)
-        inputText = ""
-
-        // Simulate AI response
-        coroutineScope.launch {
-            listState.animateScrollToItem(messages.size - 1)
-            val aiResponseText = when {
-                msgText.contains("hemoglobin", ignoreCase = true) || msgText.contains("iron", ignoreCase = true) ->
-                    "Hemoglobin levels of 11.3 g/dL are slightly below the normal pregnancy range (12-14 g/dL). We recommend incorporating iron-rich foods such as spinach, lentils, and lean meat, and taking your doctor-prescribed iron supplements."
-                msgText.contains("doctor", ignoreCase = true) || msgText.contains("appointment", ignoreCase = true) ->
-                    "You can easily book a doctor consultation directly from the PreCare app! Would you like me to open the doctor booking screen for you?"
-                msgText.contains("pain", ignoreCase = true) || msgText.contains("emergency", ignoreCase = true) ->
-                    "If you are experiencing severe pain or discomfort, please tap the Emergency Call button or contact your primary healthcare provider immediately."
-                else ->
-                    "Thank you for sharing. Based on your current health trends, everything is being monitored closely. Is there anything specific about your symptoms or report you'd like to check?"
-            }
-
-            val mayaMsg = ChatMessage(
-                id = (System.currentTimeMillis() + 1).toString(),
-                sender = MessageSender.MAYA,
-                text = aiResponseText,
-                timestamp = "Just now"
-            )
-            messages.add(mayaMsg)
-            listState.animateScrollToItem(messages.size - 1)
-        }
+    // Keep the newest message in view.
+    LaunchedEffect(itemCount) {
+        if (itemCount > 0) listState.animateScrollToItem(itemCount - 1)
     }
 
     Scaffold(
@@ -102,21 +67,11 @@ fun MayaChatScreen(
                                 .background(PreCarePinkLight),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.ChatBubble,
-                                contentDescription = "Maya",
-                                tint = PreCarePink,
-                                modifier = Modifier.size(20.dp)
-                            )
+                            Icon(Icons.Default.ChatBubble, contentDescription = null, tint = PreCarePink, modifier = Modifier.size(20.dp))
                         }
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
-                            Text(
-                                text = "Ask Maya",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TextPrimary
-                            )
+                            Text(text = "Ask Maya", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(
                                     modifier = Modifier
@@ -126,7 +81,7 @@ fun MayaChatScreen(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "24/7 AI Assistant",
+                                    text = if (vm.sending) "Maya is typing…" else "24/7 AI Assistant",
                                     fontSize = 11.sp,
                                     color = TextSecondary
                                 )
@@ -136,11 +91,7 @@ fun MayaChatScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = TextPrimary
-                        )
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
@@ -151,65 +102,68 @@ fun MayaChatScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color.White)
+                    .navigationBarsPadding()
+                    .imePadding()
                     .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
-                // Prompt Quick Suggestion Chips
+                vm.error?.let {
+                    ErrorBanner(it, onRetry = vm::retry)
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
                         .padding(bottom = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    SuggestionChip(
-                        onClick = { sendMessage("Is 11.3 g/dL hemoglobin low?") },
-                        label = { Text("Hemoglobin tips", fontSize = 11.sp) }
-                    )
-                    SuggestionChip(
-                        onClick = { sendMessage("When should I call doctor?") },
-                        label = { Text("Doctor advice", fontSize = 11.sp) }
-                    )
+                    SUGGESTIONS.forEach { s ->
+                        SuggestionChip(
+                            onClick = { vm.send(s) },
+                            enabled = !vm.sending,
+                            label = { Text(s, fontSize = 11.sp) }
+                        )
+                    }
                 }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
-                        value = inputText,
-                        onValueChange = { inputText = it },
+                        value = vm.input,
+                        onValueChange = { vm.input = it.take(2000) },
                         placeholder = { Text("Ask Maya anything...", color = Color.LightGray) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(52.dp),
+                        modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(26.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = PreCarePink,
                             unfocusedBorderColor = BorderLight
                         ),
-                        singleLine = true
+                        maxLines = 4,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(onSend = { vm.send() })
                     )
-
                     Spacer(modifier = Modifier.width(8.dp))
-
                     IconButton(
-                        onClick = { sendMessage(inputText) },
+                        onClick = { vm.send() },
+                        enabled = vm.input.isNotBlank() && !vm.sending,
                         modifier = Modifier
                             .size(48.dp)
                             .clip(CircleShape)
-                            .background(PreCarePink)
+                            .background(if (vm.input.isNotBlank() && !vm.sending) PreCarePink else BorderLight)
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Send,
-                            contentDescription = "Send",
-                            tint = Color.White,
-                            modifier = Modifier.size(22.dp)
-                        )
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send", tint = Color.White, modifier = Modifier.size(22.dp))
                     }
                 }
             }
         },
-        containerColor = Color(0xFFFAFAFA)
+        containerColor = BackgroundLight
     ) { innerPadding ->
+        if (vm.loadingHistory) {
+            Box(Modifier
+                .fillMaxSize()
+                .padding(innerPadding), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = PreCarePink)
+            }
+            return@Scaffold
+        }
         LazyColumn(
             state = listState,
             modifier = Modifier
@@ -219,23 +173,32 @@ fun MayaChatScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(vertical = 16.dp)
         ) {
-            items(messages) { message ->
-                ChatBubbleItem(message = message)
+            items(vm.messages, key = { it.id }) { message -> ChatBubbleItem(message) }
+            if (vm.sending) {
+                item(key = "typing") { TypingBubble() }
+            }
+            item(key = "disclaimer") {
+                Text(
+                    "Maya gives general guidance, not a diagnosis. In an emergency use the SOS button.",
+                    fontSize = 10.sp,
+                    color = TextLight,
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+                )
             }
         }
     }
 }
 
 @Composable
-private fun ChatBubbleItem(message: ChatMessage) {
-    val isUser = message.sender == MessageSender.USER
+private fun ChatBubbleItem(message: ChatItem) {
+    val isUser = message.fromUser
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = if (isUser) Alignment.End else Alignment.Start
     ) {
         Box(
             modifier = Modifier
-                .widthIn(max = 280.dp)
+                .widthIn(max = 290.dp)
                 .clip(
                     RoundedCornerShape(
                         topStart = 16.dp,
@@ -254,14 +217,25 @@ private fun ChatBubbleItem(message: ChatMessage) {
                 lineHeight = 20.sp
             )
         }
-
+        val time = formatDateTime(message.createdAt)
         Spacer(modifier = Modifier.height(4.dp))
-
         Text(
-            text = message.timestamp,
+            text = time.ifBlank { "Just now" },
             fontSize = 10.sp,
             color = TextLight,
             modifier = Modifier.padding(horizontal = 4.dp)
         )
+    }
+}
+
+@Composable
+private fun TypingBubble() {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.White)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+    ) {
+        Text("Maya is typing…", fontSize = 13.sp, color = TextSecondary)
     }
 }
