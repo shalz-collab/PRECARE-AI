@@ -28,7 +28,8 @@ class ApiClient(private val session: SessionStore, baseUrl: String = BuildConfig
     /** Plain client for the refresh call itself (no auth interceptor, no authenticator). */
     private val bareClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
+        // Often the first call after the app opens: a free-tier server may need ~1 min to wake up.
+        .readTimeout(90, TimeUnit.SECONDS)
         .build()
 
     private val refreshUrl = baseUrl.trimEnd('/') + "/auth/refresh"
