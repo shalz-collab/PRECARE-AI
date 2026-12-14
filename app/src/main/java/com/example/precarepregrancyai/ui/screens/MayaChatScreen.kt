@@ -23,10 +23,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.precarepregrancyai.ui.components.ErrorBanner
+import com.example.precarepregrancyai.ui.components.chatMarkdown
 import com.example.precarepregrancyai.ui.components.formatDateTime
 import com.example.precarepregrancyai.ui.theme.*
 import com.example.precarepregrancyai.ui.viewmodel.ChatItem
@@ -211,7 +213,7 @@ private fun ChatBubbleItem(message: ChatItem) {
                 .padding(14.dp)
         ) {
             Text(
-                text = message.text,
+                text = if (isUser) AnnotatedString(message.text) else chatMarkdown(message.text),
                 fontSize = 14.sp,
                 color = if (isUser) Color.White else TextPrimary,
                 lineHeight = 20.sp

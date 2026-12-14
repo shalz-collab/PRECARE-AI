@@ -46,7 +46,10 @@ import java.util.Locale
 fun BookDoctorScreen(
     onBack: () -> Unit,
     onBooked: (appointmentId: String) -> Unit,
-    vm: BookingViewModel = viewModel(factory = appViewModelFactory { BookingViewModel(it.repository, it.location) })
+    replacesReportId: String? = null,
+    vm: BookingViewModel = viewModel(factory = appViewModelFactory {
+        BookingViewModel(it.repository, it.location, replacesReportId)
+    })
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
 
@@ -81,6 +84,7 @@ fun BookDoctorScreen(
             if (vm.hospitals.isNotEmpty()) {
                 Box(modifier = Modifier
                     .fillMaxWidth()
+                    .navigationBarsPadding()
                     .padding(20.dp)) {
                     PrimaryButton(
                         text = "Book for ${vm.date.format(SHORT_DATE)}, ${vm.time}",
@@ -105,9 +109,9 @@ fun BookDoctorScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp, vertical = 10.dp)
             ) {
-                if (!vm.usingLocation) {
+                vm.locationHint?.let { hint ->
                     Text(
-                        "Turn on location access to sort hospitals by distance from you.",
+                        hint,
                         fontSize = 12.sp,
                         color = TextSecondary
                     )

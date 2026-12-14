@@ -29,7 +29,8 @@ data class SignupRequest(
 data class RefreshRequest(val refreshToken: String)
 data class LogoutRequest(val refreshToken: String?)
 data class ForgotPasswordRequest(val email: String)
-data class ResetPasswordRequest(val token: String, val newPassword: String)
+/** [token] is the 6-digit code from the reset e-mail. */
+data class ResetPasswordRequest(val email: String, val token: String, val newPassword: String)
 data class ChangePasswordRequest(val currentPassword: String, val newPassword: String)
 data class UpdateProfileRequest(val fullName: String?, val mobile: String?)
 

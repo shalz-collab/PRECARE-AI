@@ -45,6 +45,7 @@ fun AnalysisResultScreen(
             if (vm.report != null) {
                 Box(modifier = Modifier
                     .fillMaxWidth()
+                    .navigationBarsPadding()
                     .padding(20.dp)) {
                     PrimaryButton(text = "View AI Decision", onClick = onViewAiDecision)
                 }

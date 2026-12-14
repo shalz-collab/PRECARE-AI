@@ -23,7 +23,11 @@ object Routes {
     const val HOME = "home"
     const val ANALYSIS_RESULT = "analysis_result/{reportId}"
     const val AI_DECISION = "ai_decision/{reportId}"
-    const val BOOK_DOCTOR = "book_doctor"
+    const val BOOK_DOCTOR = "book_doctor?replacesReport={replacesReport}"
+
+    /** [replacesReport]: report whose auto-scheduled visit this booking replaces, if any. */
+    fun bookDoctor(replacesReport: String? = null) =
+        if (replacesReport == null) "book_doctor" else "book_doctor?replacesReport=$replacesReport"
     const val APPOINTMENT = "appointment/{appointmentId}"
     const val PROFILE = "profile"
     const val SETTINGS = "settings"
@@ -118,7 +122,7 @@ fun PreCareNavGraph(
                 onNavigateToHealthTracking = { navController.navigate(Routes.HEALTH_TRACKING) },
                 onNavigateToChat = { navController.navigate(Routes.MAYA_CHAT) },
                 onNavigateToEmergency = { navController.navigate(Routes.EMERGENCY_STATUS) },
-                onBookDoctor = { navController.navigate(Routes.BOOK_DOCTOR) }
+                onBookDoctor = { navController.navigate(Routes.bookDoctor()) }
             )
         }
 
@@ -142,15 +146,23 @@ fun PreCareNavGraph(
             AiHealthDecisionScreen(
                 reportId = reportId,
                 onBack = { navController.popBackStack() },
-                onBookDoctor = { navController.navigate(Routes.BOOK_DOCTOR) },
+                onBookDoctor = { navController.navigate(Routes.bookDoctor(reportId)) },
                 onOpenEmergency = { navController.navigate(Routes.EMERGENCY_STATUS) },
                 onOpenAppointment = { id -> navController.navigate(Routes.appointment(id)) },
                 onDone = { goHome() }
             )
         }
 
-        composable(Routes.BOOK_DOCTOR) {
+        composable(
+            route = Routes.BOOK_DOCTOR,
+            arguments = listOf(navArgument("replacesReport") {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            })
+        ) { entry ->
             BookDoctorScreen(
+                replacesReportId = entry.arguments?.getString("replacesReport"),
                 onBack = { navController.popBackStack() },
                 onBooked = { id ->
                     navController.navigate(Routes.appointment(id)) {

@@ -68,8 +68,10 @@ fun HomeScreen(
     }
 
     // Refresh when coming back from other screens (new appointment, resolved SOS, ...).
+    // (Skips the first resume: the view model has just loaded.)
+    var resumedBefore by remember { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
-        vm.refresh()
+        if (resumedBefore) vm.refresh() else resumedBefore = true
         onPauseOrDispose { }
     }
 
@@ -333,6 +335,7 @@ internal fun ListRow(
 
 internal fun appointmentStatusStyle(status: String?) = when (status) {
     "CONFIRMED" -> com.example.precarepregrancyai.ui.components.StatusStyle("Confirmed", StatusGreen, StatusGreenLight)
+    "BOOKED", "SCHEDULED" -> com.example.precarepregrancyai.ui.components.StatusStyle("Booked", StatusGreen, StatusGreenLight)
     "PENDING_CONFIRMATION" -> com.example.precarepregrancyai.ui.components.StatusStyle("Pending", StatusOrange, StatusOrangeLight)
     "CANCELLED" -> com.example.precarepregrancyai.ui.components.StatusStyle("Cancelled", TextSecondary, BorderLight)
     else -> com.example.precarepregrancyai.ui.components.StatusStyle(status ?: "—", TextSecondary, BorderLight)

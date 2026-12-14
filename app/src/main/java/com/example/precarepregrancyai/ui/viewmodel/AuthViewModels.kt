@@ -77,6 +77,12 @@ class ForgotPasswordViewModel(private val repo: PreCareRepository) : ViewModel()
         private set
     var email by mutableStateOf("")
     var code by mutableStateOf("")
+        private set
+
+    /** Keeps digits only, at most 6 (pasting "123 456" from the e-mail works too). */
+    fun updateCode(input: String) {
+        code = input.filter { it.isDigit() }.take(CODE_LENGTH)
+    }
     var newPassword by mutableStateOf("")
     var confirmPassword by mutableStateOf("")
     var loading by mutableStateOf(false)
@@ -98,7 +104,7 @@ class ForgotPasswordViewModel(private val repo: PreCareRepository) : ViewModel()
 
     fun reset() {
         error = when {
-            code.isBlank() -> "Enter the code from the email"
+            code.length != CODE_LENGTH -> "Enter the 6-digit code from the email"
             newPassword.length < MIN_PASSWORD -> "Password must be at least $MIN_PASSWORD characters"
             newPassword != confirmPassword -> "Passwords don't match"
             else -> null
@@ -106,7 +112,7 @@ class ForgotPasswordViewModel(private val repo: PreCareRepository) : ViewModel()
         if (error != null || loading) return
         loading = true
         viewModelScope.launch {
-            repo.resetPassword(code, newPassword)
+            repo.resetPassword(email, code, newPassword)
                 .onSuccess { step = Step.DONE }
                 .onFailure { error = it.message }
             loading = false
@@ -115,6 +121,11 @@ class ForgotPasswordViewModel(private val repo: PreCareRepository) : ViewModel()
 
     fun backToRequest() {
         step = Step.REQUEST
+        code = ""
         error = null
+    }
+
+    private companion object {
+        const val CODE_LENGTH = 6
     }
 }

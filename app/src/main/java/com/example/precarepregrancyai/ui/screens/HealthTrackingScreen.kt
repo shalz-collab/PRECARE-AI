@@ -76,11 +76,10 @@ fun HealthTrackingScreen(
                 if (latest == null) {
                     EmptyState(
                         "No readings yet",
-                        "Add your hemoglobin, blood pressure, glucose and weight to start tracking trends. " +
-                            "You can also upload a report from the home screen."
+                        "Add your hemoglobin, blood pressure, glucose and weight to start tracking trends."
                     )
                     TextButton(onClick = onNavigateToAnalysis, modifier = Modifier.fillMaxWidth()) {
-                        Text("Upload a report instead", color = PreCarePink)
+                        Text("Analyse a medical report instead", color = PreCarePink)
                     }
                 } else {
                     Text("Latest • ${formatDateTime(latest.capturedAt)}", fontSize = 12.sp, color = TextSecondary)

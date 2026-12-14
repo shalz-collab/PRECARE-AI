@@ -50,8 +50,8 @@ class PreCareRepository(
 
     suspend fun forgotPassword(email: String) = call { api.forgotPassword(ForgotPasswordRequest(email.trim())) }
 
-    suspend fun resetPassword(code: String, newPassword: String) =
-        call { api.resetPassword(ResetPasswordRequest(code.trim(), newPassword)) }
+    suspend fun resetPassword(email: String, code: String, newPassword: String) =
+        call { api.resetPassword(ResetPasswordRequest(email.trim(), code.filter { it.isDigit() }, newPassword)) }
 
     suspend fun changePassword(current: String, new: String) =
         call { api.changePassword(ChangePasswordRequest(current, new)) }
@@ -187,12 +187,18 @@ class PreCareRepository(
         }.getOrNull()
         val fieldErrors = detail?.errors?.values?.firstOrNull()
         return when {
-            e.code() == 401 && !session.signedIn.value -> "Your session has ended. Please sign in again."
+            e.code() == 401 && !session.signedIn.value && !isPublicAuthCall(e) ->
+                "Your session has ended. Please sign in again."
             !detail?.detail.isNullOrBlank() && e.code() != 500 -> detail?.detail!!
             fieldErrors != null -> fieldErrors
             e.code() >= 500 -> "PreCare is having trouble right now. Please try again shortly."
             else -> "Request failed (${e.code()})"
         }
+    }
+
+    private fun isPublicAuthCall(e: HttpException): Boolean {
+        val path = e.response()?.raw()?.request?.url?.encodedPath ?: return false
+        return ApiClient.PUBLIC_AUTH_PATHS.any { path.endsWith(it) }
     }
 
     companion object {

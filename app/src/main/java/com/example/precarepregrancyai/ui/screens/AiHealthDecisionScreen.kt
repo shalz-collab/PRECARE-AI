@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.precarepregrancyai.network.ReportDto
 import com.example.precarepregrancyai.ui.components.AMBULANCE_NUMBER
@@ -40,6 +41,14 @@ fun AiHealthDecisionScreen(
     // Same key as the analysis screen, so the report isn't fetched twice.
     vm: ReportViewModel = viewModel(key = "report-$reportId", factory = appViewModelFactory { ReportViewModel(it.repository, reportId) })
 ) {
+    // Coming back from booking another doctor changes the decision: refresh, but skip the first resume
+    // (the report was just loaded).
+    var resumedBefore by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        if (resumedBefore) vm.load() else resumedBefore = true
+        onPauseOrDispose { }
+    }
+
     Scaffold(
         topBar = { PreCareTopBar(title = "AI Health Decision", onBack = onBack) },
         containerColor = Color.White
@@ -131,7 +140,12 @@ private fun DecisionContent(
             Spacer(modifier = Modifier.height(12.dp))
             ActionCard(
                 icon = { Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = PreCarePink) },
-                title = if (level == "DANGER") "Hospital visit booked" else "Visit scheduled",
+                title = when {
+                    level == "DANGER" -> "Hospital visit booked"
+                    report.confirmationStatus == "CONFIRMED" -> "Visit confirmed"
+                    report.confirmationStatus == "DENIED" -> "Scheduled visit declined"
+                    else -> "Visit scheduled"
+                },
                 lines = listOfNotNull(
                     actions.doctor,
                     actions.hospital,

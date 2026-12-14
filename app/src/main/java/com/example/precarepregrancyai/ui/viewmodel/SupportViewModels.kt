@@ -249,7 +249,7 @@ class EmergencyViewModel(
         working = true
         error = null
         viewModelScope.launch {
-            val here = location.lastKnown()
+            val here = location.locate()
             repo.triggerEmergency(here?.latitude, here?.longitude)
                 .onSuccess { active = it }
                 .onFailure { error = it.message }

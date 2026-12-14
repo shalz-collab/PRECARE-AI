@@ -25,7 +25,7 @@ Release builds use `precare.releaseApiBaseUrl` and must use **HTTPS**: cleartext
 | Screen | Backend |
 |---|---|
 | Sign up / Sign in | `POST /auth/signup`, `POST /auth/login` |
-| Forgot password | `POST /auth/forgot-password` (emails a code) then `POST /auth/reset-password` |
+| Forgot password | `POST /auth/forgot-password` (emails a 6-digit code) then `POST /auth/reset-password` with e-mail + code |
 | Home | `GET /auth/me`, `GET /reports`, `GET /appointments`, `GET /emergency/active`, `POST /reports/upload` |
 | Analysis result / AI decision | `GET /reports/{id}`, `POST /reports/{id}/confirm` |
 | Book doctor | `GET /appointments/nearby-hospitals?lat&lon`, `POST /appointments/book` |

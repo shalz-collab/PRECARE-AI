@@ -270,6 +270,13 @@ fun formatDateTime(iso: String?): String = parseInstant(iso)
 fun formatShortDate(iso: String?): String = parseInstant(iso)
     ?.atZone(ZoneId.systemDefault())?.format(DISPLAY_DATE) ?: ""
 
+private val DISPLAY_LONG_DATE = DateTimeFormatter.ofPattern("EEE, d MMM yyyy", Locale.ENGLISH)
+
+/** Formats a plain calendar date (yyyy-MM-dd); falls back to the raw text if it doesn't parse. */
+fun formatLocalDate(date: String?): String = date?.let {
+    runCatching { java.time.LocalDate.parse(it).format(DISPLAY_LONG_DATE) }.getOrDefault(it)
+} ?: ""
+
 private fun parseInstant(iso: String?): Instant? = iso?.let { runCatching { Instant.parse(it) }.getOrNull() }
 
 /** Opens the dialer with the number filled in (no CALL_PHONE permission needed; user taps call). */

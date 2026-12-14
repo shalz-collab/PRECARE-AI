@@ -91,9 +91,10 @@ fun ForgotPasswordScreen(
                     )
                     PreCareTextField(
                         value = vm.code,
-                        onValueChange = { vm.code = it },
-                        placeholder = "Reset code",
+                        onValueChange = vm::updateCode,
+                        placeholder = "6-digit reset code",
                         leadingIcon = Icons.Default.Key,
+                        keyboardType = KeyboardType.NumberPassword,
                         enabled = !vm.loading
                     )
                     Spacer(modifier = Modifier.height(14.dp))

@@ -62,9 +62,14 @@ class HomeViewModel(
             me.await().onSuccess { user = it }.onFailure { error = it.message }
             list.await().onSuccess { reports = it }
             appts.await().onSuccess { all ->
+                val now = java.time.Instant.now()
                 nextAppointment = all
-                    .filter { it.status == "CONFIRMED" || it.status == "PENDING_CONFIRMATION" }
-                    .minByOrNull { it.appointmentTime.orEmpty() }
+                    .filter { it.status != "CANCELLED" }
+                    .mapNotNull { a ->
+                        val at = runCatching { java.time.Instant.parse(a.appointmentTime) }.getOrNull()
+                        if (at != null && at.isAfter(now)) a to at else null
+                    }
+                    .minByOrNull { it.second }?.first
             }
             sos.await().onSuccess { activeEmergency = it }
             loading = false
@@ -88,7 +93,7 @@ class HomeViewModel(
         uploading = true
         uploadError = null
         viewModelScope.launch {
-            val here = location.lastKnown()
+            val here = location.locate()
             repo.uploadReport(uri, here?.latitude, here?.longitude)
                 .onSuccess { report ->
                     selectedFile = null
@@ -147,7 +152,9 @@ class ReportViewModel(private val repo: PreCareRepository, private val reportId:
 
 class BookingViewModel(
     private val repo: PreCareRepository,
-    private val location: LocationProvider
+    private val location: LocationProvider,
+    /** Report whose auto-scheduled visit is replaced by this booking (declined once booked). */
+    private val replacesReportId: String? = null
 ) : ViewModel() {
     var hospitals by mutableStateOf<List<HospitalDto>>(emptyList())
         private set
@@ -155,6 +162,9 @@ class BookingViewModel(
     var date by mutableStateOf<LocalDate>(LocalDate.now().plusDays(1))
     var time by mutableStateOf(TIME_SLOTS[1])
     var usingLocation by mutableStateOf(false)
+        private set
+    /** Why hospitals aren't sorted by distance, or null when they are. */
+    var locationHint by mutableStateOf<String?>(null)
         private set
     var loading by mutableStateOf(true)
         private set
@@ -173,8 +183,15 @@ class BookingViewModel(
         loading = true
         error = null
         viewModelScope.launch {
-            val here = location.lastKnown()
+            val here = location.locate()
             usingLocation = here != null
+            locationHint = when {
+                here != null -> null
+                !location.hasPermission() ->
+                    "Allow location access in Settings to sort hospitals by distance from you."
+                !location.isEnabled() -> "Turn on location to sort hospitals by distance from you."
+                else -> "Couldn't find your location right now, so hospitals aren't sorted by distance."
+            }
             repo.nearbyHospitals(here?.latitude, here?.longitude)
                 .onSuccess { list ->
                     hospitals = list
@@ -184,6 +201,18 @@ class BookingViewModel(
                 }
                 .onFailure { error = it.message }
             loading = false
+        }
+    }
+
+    /**
+     * The user chose another doctor or time instead of the visit the AI scheduled: decline that one
+     * (the backend cancels it) so they aren't left with two appointments. Only while it's still pending.
+     */
+    private suspend fun replacePendingVisit() {
+        val id = replacesReportId ?: return
+        val report = repo.report(id).getOrNull() ?: return
+        if (report.requiresConfirmation == true && report.confirmationStatus == "PENDING_USER") {
+            repo.respondToReportAction(id, accept = false)
         }
     }
 
@@ -202,7 +231,10 @@ class BookingViewModel(
                 hospital = h.name ?: "Hospital",
                 date = date.format(DateTimeFormatter.ISO_LOCAL_DATE),
                 time = time
-            ).onSuccess { a -> a.id?.let(onBooked) }
+            ).onSuccess { a ->
+                replacePendingVisit()
+                a.id?.let(onBooked)
+            }
                 .onFailure { error = it.message }
             booking = false
         }

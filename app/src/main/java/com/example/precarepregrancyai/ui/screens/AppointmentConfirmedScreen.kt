@@ -23,6 +23,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.precarepregrancyai.network.AppointmentDto
 import com.example.precarepregrancyai.ui.components.ErrorBanner
 import com.example.precarepregrancyai.ui.components.LoadingBox
+import com.example.precarepregrancyai.ui.components.formatLocalDate
 import com.example.precarepregrancyai.ui.components.PrimaryButton
 import com.example.precarepregrancyai.ui.theme.*
 import com.example.precarepregrancyai.ui.viewmodel.AppointmentViewModel
@@ -77,6 +78,7 @@ fun AppointmentConfirmedScreen(
 
             val (icon, color, title) = when (appt.status) {
                 "CONFIRMED" -> Triple(Icons.Default.Check, StatusGreen, "Appointment Confirmed")
+                "BOOKED", "SCHEDULED" -> Triple(Icons.Default.Check, StatusGreen, "Appointment Booked")
                 "CANCELLED" -> Triple(Icons.Default.Close, TextSecondary, "Appointment Cancelled")
                 else -> Triple(Icons.Default.Schedule, StatusOrange, "Awaiting Your Confirmation")
             }
@@ -133,7 +135,7 @@ private fun AppointmentDetails(appt: AppointmentDto) {
         Column(modifier = Modifier.padding(18.dp)) {
             DetailRow("Doctor", appt.doctorName)
             DetailRow("Hospital", appt.hospitalName)
-            DetailRow("Date", appt.date)
+            DetailRow("Date", formatLocalDate(appt.date))
             DetailRow("Time", appt.time)
         }
     }

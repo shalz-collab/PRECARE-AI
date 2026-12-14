@@ -139,8 +139,10 @@ class ApiClient(private val session: SessionStore, baseUrl: String = BuildConfig
         data object Unavailable : RefreshOutcome
     }
 
-    private companion object {
-        val JSON = "application/json".toMediaType()
+    companion object {
+        private val JSON = "application/json".toMediaType()
+
+        /** Endpoints used while signed out: a 401 from them means bad credentials, not an expired session. */
         val PUBLIC_AUTH_PATHS = listOf(
             "/auth/login", "/auth/signup", "/auth/refresh", "/auth/forgot-password", "/auth/reset-password"
         )

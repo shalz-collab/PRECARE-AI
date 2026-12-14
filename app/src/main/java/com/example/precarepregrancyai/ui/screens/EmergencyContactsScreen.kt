@@ -127,7 +127,7 @@ fun EmergencyContactsScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                (c.label ?: "Contact") + if (c.isPrimary == true) "  • Primary" else "",
+                                (c.label ?: "Contact") + if (c.isPrimary == true) " • Primary" else "",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp,
                                 color = TextPrimary
